@@ -30,8 +30,20 @@ def normalize(w: str) -> str:
     return w.translate(table).upper()
 
 
+def decode_csv_bytes(csv_bytes: bytes) -> str:
+    # Prova diverse codifiche comuni: i CSV esportati da Excel in Italia
+    # spesso non sono in UTF-8 ma in Windows-1252 (cp1252) o Latin-1.
+    for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
+        try:
+            return csv_bytes.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    # ultima spiaggia: non fallire mai, sostituisce i byte non validi
+    return csv_bytes.decode("utf-8", errors="replace")
+
+
 def clean_and_build_pool(csv_bytes: bytes) -> list[dict]:
-    df = pd.read_csv(StringIO(csv_bytes.decode("utf-8-sig")))
+    df = pd.read_csv(StringIO(decode_csv_bytes(csv_bytes)))
     df = df[["MON", "ITA"]].dropna()
     df["MON"] = df["MON"].astype(str).str.strip()
     df["ITA"] = df["ITA"].astype(str).str.strip()
