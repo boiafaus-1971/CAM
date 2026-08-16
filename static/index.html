@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ël Cruciverba Montatese</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,600&family=Space+Mono:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap');
+
+:root{
+  --bg: #221a13;
+  --paper: #ece3cf;
+  --paper-2: #ddd0b0;
+  --wine: #7c2e2e;
+  --wine-light: #a8453f;
+  --mustard: #c98a3e;
+  --hill: #47593f;
+  --ink: #241c15;
+  --block: #1a130d;
+  --ink-soft: #55493c;
+}
+
+*{box-sizing:border-box;}
+
+body{
+  margin:0;
+  background:
+    radial-gradient(ellipse at top left, #33261a 0%, transparent 55%),
+    radial-gradient(ellipse at bottom right, #2a1f16 0%, transparent 55%),
+    var(--bg);
+  color:var(--paper);
+  font-family:'Source Serif 4', serif;
+  min-height:100vh;
+  padding:20px 14px 60px;
+}
+
+.wrap{max-width:920px;margin:0 auto;}
+
+header{
+  text-align:center;
+  margin-bottom:28px;
+  padding-bottom:20px;
+  border-bottom:1px solid rgba(236,227,207,0.18);
+}
+
+.eyebrow{
+  font-family:'Space Mono',monospace;
+  font-size:11px;
+  letter-spacing:0.28em;
+  text-transform:uppercase;
+  color:var(--mustard);
+  margin-bottom:10px;
+}
+
+h1{
+  font-family:'Fraunces', serif;
+  font-weight:700;
+  font-size:clamp(28px,6vw,44px);
+  margin:0 0 8px;
+  color:var(--paper);
+  letter-spacing:-0.01em;
+}
+h1 em{
+  font-style:italic;
+  font-weight:500;
+  color:var(--mustard);
+}
+
+.sub{
+  font-size:15px;
+  color:var(--paper-2);
+  max-width:520px;
+  margin:0 auto;
+  line-height:1.5;
+}
+
+.status-bar{
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  margin:18px 0 26px;
+  flex-wrap:wrap;
+}
+
+button{
+  font-family:'Space Mono',monospace;
+  font-size:12px;
+  letter-spacing:0.06em;
+  text-transform:uppercase;
+  padding:10px 16px;
+  border-radius:3px;
+  border:1px solid rgba(236,227,207,0.3);
+  background:transparent;
+  color:var(--paper);
+  cursor:pointer;
+  transition:all .15s ease;
+}
+button:hover{border-color:var(--mustard); color:var(--mustard);}
+button.primary{
+  background:var(--wine);
+  border-color:var(--wine);
+  color:var(--paper);
+}
+button.primary:hover{background:var(--wine-light); border-color:var(--wine-light); color:var(--paper);}
+button.new{
+  background:var(--hill);
+  border-color:var(--hill);
+  color:var(--paper);
+}
+button.new:hover{ filter:brightness(1.15); }
+button:disabled{ opacity:0.5; cursor:default; }
+
+.board{
+  display:grid;
+  grid-template-columns: minmax(0,1fr);
+  gap:26px;
+}
+@media(min-width:760px){
+  .board{grid-template-columns: minmax(0,1.15fr) minmax(0,1fr);}
+}
+
+.grid-panel{
+  background:var(--paper);
+  border-radius:6px;
+  padding:16px;
+  box-shadow:0 18px 40px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(36,28,21,0.08);
+  overflow-x:auto;
+}
+
+#grid{
+  display:grid;
+  gap:2px;
+  width:max-content;
+  margin:0 auto;
+  background:var(--paper);
+}
+
+.cell{
+  width:30px;
+  height:30px;
+  position:relative;
+  background:var(--paper-2);
+  border-radius:1px;
+}
+.cell.block{ background:var(--block); border-radius:1px; }
+.cell.active-word{ background:#f2e6cb; }
+.cell.active-cell{ background:var(--mustard); }
+.cell input{
+  width:100%;
+  height:100%;
+  border:none;
+  background:transparent;
+  text-align:center;
+  font-family:'Space Mono',monospace;
+  font-weight:700;
+  font-size:15px;
+  color:var(--ink);
+  text-transform:uppercase;
+  padding:0;
+  border-radius:1px;
+  caret-color:var(--wine);
+}
+.cell input:focus{outline:2px solid var(--wine); outline-offset:-2px;}
+.cell.correct input{ color:var(--hill); }
+.cell.wrong input{ color:var(--wine); }
+.num{
+  position:absolute;
+  top:1px; left:2px;
+  font-family:'Space Mono',monospace;
+  font-size:8px;
+  color:var(--ink-soft);
+  pointer-events:none;
+}
+
+.clues{
+  display:flex;
+  flex-direction:column;
+  gap:22px;
+}
+.clue-group h2{
+  font-family:'Fraunces',serif;
+  font-size:15px;
+  font-weight:700;
+  color:var(--mustard);
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  margin:0 0 10px;
+  padding-bottom:6px;
+  border-bottom:1px solid rgba(236,227,207,0.18);
+}
+.clue-item{
+  display:flex;
+  gap:10px;
+  padding:7px 8px;
+  border-radius:4px;
+  cursor:pointer;
+  font-size:14.5px;
+  line-height:1.4;
+  color:var(--paper-2);
+  transition:background .12s ease;
+}
+.clue-item:hover{ background:rgba(236,227,207,0.06); }
+.clue-item.selected{
+  background:rgba(201,138,62,0.16);
+  color:var(--paper);
+}
+.clue-item.done{
+  color:var(--hill);
+  text-decoration:line-through;
+  text-decoration-color:rgba(71,89,63,0.5);
+}
+.clue-num{
+  font-family:'Space Mono',monospace;
+  color:var(--mustard);
+  min-width:20px;
+  font-weight:700;
+}
+
+.win-banner{
+  display:none;
+  margin-top:26px;
+  text-align:center;
+  padding:22px;
+  background:rgba(71,89,63,0.16);
+  border:1px solid rgba(71,89,63,0.5);
+  border-radius:8px;
+}
+.win-banner.show{ display:block; }
+.win-banner .stamp{
+  font-family:'Fraunces',serif;
+  font-weight:700;
+  font-style:italic;
+  font-size:26px;
+  color:var(--mustard);
+  transform:rotate(-2deg);
+  display:inline-block;
+}
+.win-banner p{ color:var(--paper-2); margin:8px 0 0; font-size:14px;}
+
+footer{
+  text-align:center;
+  margin-top:36px;
+  font-family:'Space Mono',monospace;
+  font-size:11px;
+  color:rgba(236,227,207,0.4);
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Vocabolar Montatese</div>
+    <h1>Ël Cruciverba <em>Montatese</em></h1>
+    <p class="sub">Cruciverba generato dal dizionario del dialetto montatese: le definizioni sono in italiano, le risposte in dialetto. Clicca una casella o una definizione per iniziare.</p>
+  </header>
+
+  <div class="status-bar">
+    <button id="checkBtn">Controlla</button>
+    <button id="revealBtn">Svela una lettera</button>
+    <button id="revealWordBtn">Completa parola</button>
+    <button id="resetBtn">Ricomincia</button>
+    <button id="newBtn" class="new">Nuovo cruciverba</button>
+  </div>
+
+  <div class="board">
+    <div class="grid-panel">
+      <div id="grid"></div>
+    </div>
+    <div class="clues">
+      <div class="clue-group">
+        <h2>Orizzontali</h2>
+        <div id="acrossList"></div>
+      </div>
+      <div class="clue-group">
+        <h2>Verticali</h2>
+        <div id="downList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="win-banner" id="winBanner">
+    <span class="stamp">Fàit! ✓</span>
+    <p>Cruciverba completato correttamente.</p>
+  </div>
+
+  <footer>parole tratte da Dizionario_Aggiornato_AI_V8 &middot; <span id="versionTag"></span></footer>
+</div>
+
+<script>
+// ---------- Versione ----------
+// Incrementare ad ogni modifica pubblicata.
+const CHANGELOG = [
+  { v: "1.0", note: "Prima versione del cruciverba" },
+  { v: "1.1", note: "Forma classica con caselle nere e griglia più densa" },
+  { v: "1.2", note: "Caselle nere vere, difficoltà ridotta, pulsante nuovo cruciverba" },
+  { v: "1.3", note: "Aggiunta versione visibile e pulsante 'Completa parola'" },
+  { v: "1.4", note: "Collegato a un backend: le parole vengono caricate da lì, con dizionario di riserva incorporato" },
+  { v: "1.5", note: "Frontend e backend uniti in un unico progetto" }
+];
+const VERSION = CHANGELOG[CHANGELOG.length - 1].v;
+
+// Backend e frontend sono ora nello stesso progetto: le chiamate
+// vanno semplicemente al percorso relativo, senza indicare un dominio.
+const BACKEND_URL = "";
+
+// Pool di riserva incorporato nel file: usato se il backend non risponde,
+// così il cruciverba funziona comunque anche offline o al primo avvio.
+const FALLBACK_POOL = [{"display": "Tosonà", "clue": "Tosatura", "answer": "TOSONA"}, {"display": "Fimela", "clue": "Femmina", "answer": "FIMELA"}, {"display": "Chino", "clue": "Marco", "answer": "CHINO"}, {"display": "Losnon", "clue": "Gironzolone", "answer": "LOSNON"}, {"display": "Lambel", "clue": "Cretino", "answer": "LAMBEL"}, {"display": "Telech", "clue": "Vitis rupestris", "answer": "TELECH"}, {"display": "Riveje", "clue": "Arrivarci", "answer": "RIVEJE"}, {"display": "Rese", "clue": "Reggere", "answer": "RESE"}, {"display": "Ciacot", "clue": "Litigio", "answer": "CIACOT"}, {"display": "Fastudi", "clue": "Cruccio", "answer": "FASTUDI"}, {"display": "Pof", "clue": "Debito", "answer": "POF"}, {"display": "Pichet", "clue": "Piolo", "answer": "PICHET"}, {"display": "Scamoté", "clue": "Escamoter", "answer": "SCAMOTE"}, {"display": "Bitoné", "clue": "Spintonare", "answer": "BITONE"}, {"display": "Mòca", "clue": "Cantonata", "answer": "MOCA"}, {"display": "Dàita", "clue": "Contegno", "answer": "DAITA"}, {"display": "Archiré", "clue": "Indietreggiare", "answer": "ARCHIRE"}, {"display": "Rëmnàda", "clue": "Strascico disordinato", "answer": "REMNADA"}, {"display": "Trafighè", "clue": "Trafficare", "answer": "TRAFIGHE"}, {"display": "Slé", "clue": "Sellaio", "answer": "SLE"}, {"display": "Ancagnì", "clue": "Ostinato", "answer": "ANCAGNI"}, {"display": "Svicc", "clue": "Sveglio", "answer": "SVICC"}, {"display": "Ganimede", "clue": "Persona vuota", "answer": "GANIMEDE"}, {"display": "Slòt", "clue": "Cerotto", "answer": "SLOT"}, {"display": "Stidant", "clue": "Studente", "answer": "STIDANT"}, {"display": "Sàpa", "clue": "Sàpe", "answer": "SAPA"}, {"display": "Matòide", "clue": "Pazzoide", "answer": "MATOIDE"}, {"display": "Còti", "clue": "Morbido", "answer": "COTI"}, {"display": "Bagònghi", "clue": "Persona grassa e sgraziata", "answer": "BAGONGHI"}, {"display": "Faussié", "clue": "Falsificare", "answer": "FAUSSIE"}, {"display": "Asmon", "clue": "Attaccavesti", "answer": "ASMON"}, {"display": "Sanguàss", "clue": "Sangue marcio", "answer": "SANGUASS"}, {"display": "Baràba", "clue": "Malfattore", "answer": "BARABA"}, {"display": "Priché", "clue": "Barbitonsore", "answer": "PRICHE"}, {"display": "Cachëzzé", "clue": "Balbettare", "answer": "CACHEZZE"}, {"display": "Spussia", "clue": "Puzza", "answer": "SPUSSIA"}, {"display": "Crù", "clue": "Crudo", "answer": "CRU"}, {"display": "Rojamant", "clue": "Borborismo", "answer": "ROJAMANT"}, {"display": "Fonghé", "clue": "Follare", "answer": "FONGHE"}, {"display": "Armanda", "clue": "Sporgenza", "answer": "ARMANDA"}, {"display": "Aissè", "clue": "Aguzzare", "answer": "AISSE"}, {"display": "Stërcé", "clue": "Avaro", "answer": "STERCE"}, {"display": "Arnesse", "clue": "Riuscire", "answer": "ARNESSE"}, {"display": "Fostà", "clue": "Colpo di roncola", "answer": "FOSTA"}, {"display": "Nitàssa", "clue": "Densa", "answer": "NITASSA"}, {"display": "Tov", "clue": "Argilla", "answer": "TOV"}, {"display": "Cucurucù", "clue": "Pigna", "answer": "CUCURUCU"}, {"display": "Sponze", "clue": "Offrire il latte", "answer": "SPONZE"}, {"display": "Indobi", "clue": "Doppio", "answer": "INDOBI"}, {"display": "Fonz", "clue": "Fungo", "answer": "FONZ"}, {"display": "Truta", "clue": "Trota", "answer": "TRUTA"}, {"display": "Afess", "clue": "Cistifellea", "answer": "AFESS"}, {"display": "Condut", "clue": "Condotto", "answer": "CONDUT"}, {"display": "Arcàss", "clue": "Ricaccio", "answer": "ARCASS"}, {"display": "Ciancia", "clue": "Chiacchierata", "answer": "CIANCIA"}, {"display": "Dzuné", "clue": "Digiunare", "answer": "DZUNE"}, {"display": "Avàgn", "clue": "Guadagno", "answer": "AVAGN"}, {"display": "Macaron", "clue": "Maccherone", "answer": "MACARON"}, {"display": "Gess", "clue": "Gessetto per lavagna", "answer": "GESS"}, {"display": "Fijolòt", "clue": "Ragazzetto", "answer": "FIJOLOT"}, {"display": "Vard", "clue": "Acerbo", "answer": "VARD"}, {"display": "Brighela", "clue": "Bambino vispo", "answer": "BRIGHELA"}, {"display": "Cartabon", "clue": "Attrezzo di precisione", "answer": "CARTABON"}, {"display": "Ingina", "clue": "Angina", "answer": "INGINA"}, {"display": "Bërtavlà", "clue": "Chiacchierata", "answer": "BERTAVLA"}, {"display": "Milapé", "clue": "Scolopendra", "answer": "MILAPE"}, {"display": "Socat", "clue": "Zoccolette da donna", "answer": "SOCAT"}, {"display": "Trivon", "clue": "Donnaccia", "answer": "TRIVON"}, {"display": "Chërpà", "clue": "Crepato", "answer": "CHERPA"}, {"display": "Sijáu", "clue": "Falciatore", "answer": "SIJAU"}, {"display": "Frat", "clue": "Per sostenere filari", "answer": "FRAT"}, {"display": "Tassëtta", "clue": "Tazzina", "answer": "TASSETTA"}, {"display": "Àrbi", "clue": "Tinozza del vino", "answer": "ARBI"}, {"display": "Stanch", "clue": "Affaticato", "answer": "STANCH"}, {"display": "Schivé", "clue": "Spostarsi", "answer": "SCHIVE"}, {"display": "Zoat", "clue": "Giogo per un solo bovino", "answer": "ZOAT"}, {"display": "Sghijà", "clue": "Scivolata", "answer": "SGHIJA"}, {"display": "Ajassin", "clue": "Callo dei piedi", "answer": "AJASSIN"}, {"display": "Briscat", "clue": "Acidulo", "answer": "BRISCAT"}, {"display": "Spanàssa", "clue": "Una bella spanna abbondante", "answer": "SPANASSA"}, {"display": "Dëscobi", "clue": "Spinato", "answer": "DESCOBI"}, {"display": "Rataplan", "clue": "Attrezzo sonoro", "answer": "RATAPLAN"}, {"display": "Fërfoj", "clue": "Bimbo vivace", "answer": "FERFOJ"}, {"display": "Tabaloch", "clue": "Cretino", "answer": "TABALOCH"}, {"display": "Mianta", "clue": "Bisogna", "answer": "MIANTA"}, {"display": "Brilant", "clue": "Brillante", "answer": "BRILANT"}, {"display": "Canonà", "clue": "Cannonata", "answer": "CANONA"}, {"display": "Sëviëtta", "clue": "Tovagliolo", "answer": "SEVIETTA"}, {"display": "Përtisé", "clue": "Bucare", "answer": "PERTISE"}, {"display": "Ambalàge", "clue": "Imballaggio", "answer": "AMBALAGE"}, {"display": "Cànova", "clue": "Canapa", "answer": "CANOVA"}, {"display": "Righé", "clue": "Rigare", "answer": "RIGHE"}, {"display": "Lindoman", "clue": "Indomani", "answer": "LINDOMAN"}, {"display": "Dësvijà", "clue": "Sveglio", "answer": "DESVIJA"}, {"display": "Scòrsia", "clue": "Scorza", "answer": "SCORSIA"}, {"display": "Antërdet", "clue": "Poco sveglio", "answer": "ANTERDET"}, {"display": "Sempeviv", "clue": "Semprevivo", "answer": "SEMPEVIV"}, {"display": "Biton", "clue": "Spintone violento", "answer": "BITON"}, {"display": "Fardlé", "clue": "Affardellare", "answer": "FARDLE"}, {"display": "Gajon", "clue": "Mozzato", "answer": "GAJON"}, {"display": "Gërlé", "clue": "Persona sudicia", "answer": "GERLE"}, {"display": "Bidonà", "clue": "Fregatura", "answer": "BIDONA"}, {"display": "Cicoté", "clue": "Fare un battibecco", "answer": "CICOTE"}, {"display": "Slija", "clue": "Desiderio", "answer": "SLIJA"}, {"display": "Roclò", "clue": "Rottame", "answer": "ROCLO"}, {"display": "Arlòge", "clue": "Orologio", "answer": "ARLOGE"}, {"display": "Misel", "clue": "Museruola per buoi e vacche", "answer": "MISEL"}, {"display": "Anfatuà", "clue": "Infatuato", "answer": "ANFATUA"}, {"display": "Bocià", "clue": "Bocciata", "answer": "BOCIA"}, {"display": "Ampedìa", "clue": "Gravida", "answer": "AMPEDIA"}, {"display": "Mortisé", "clue": "Ammortizzare", "answer": "MORTISE"}, {"display": "Lijàss", "clue": "Legaccio in genere", "answer": "LIJASS"}, {"display": "Faramieu", "clue": "Ferravecchio", "answer": "FARAMIEU"}, {"display": "Armàtich", "clue": "Stantio", "answer": "ARMATICH"}, {"display": "Chërplé", "clue": "Screpolare", "answer": "CHERPLE"}, {"display": "Tropiera", "clue": "Donna prosperosa", "answer": "TROPIERA"}, {"display": "Tribilé", "clue": "Tribolare", "answer": "TRIBILE"}, {"display": "Givàss", "clue": "Zolla grossa", "answer": "GIVASS"}, {"display": "Campanin", "clue": "Campanile", "answer": "CAMPANIN"}, {"display": "Canissa", "clue": "Rustica stuoia di canne", "answer": "CANISSA"}, {"display": "Pepia", "clue": "Donna brontolona", "answer": "PEPIA"}, {"display": "Ridò", "clue": "Tendina da finestra", "answer": "RIDO"}, {"display": "Cojonà", "clue": "Presa in giro", "answer": "COJONA"}, {"display": "Banch", "clue": "Banco da falegname", "answer": "BANCH"}, {"display": "Anvì", "clue": "Malvolentieri", "answer": "ANVI"}, {"display": "Zun", "clue": "Digiuno", "answer": "ZUN"}, {"display": "Musèi", "clue": "Museruola per buoi e vacche", "answer": "MUSEI"}, {"display": "Lòde", "clue": "Lodi", "answer": "LODE"}, {"display": "Chiet", "clue": "Quieto", "answer": "CHIET"}, {"display": "Rèsigh", "clue": "Rischio", "answer": "RESIGH"}, {"display": "Dianat", "clue": "Tegamino in terracotta", "answer": "DIANAT"}, {"display": "Arlassé", "clue": "Rilasciare", "answer": "ARLASSE"}, {"display": "Fosson", "clue": "Grossa roncola tronca", "answer": "FOSSON"}, {"display": "Plëtta", "clue": "Pelle fine", "answer": "PLETTA"}, {"display": "Canon", "clue": "Cannone", "answer": "CANON"}, {"display": "Atressé", "clue": "Prepararsi per un lavoro", "answer": "ATRESSE"}, {"display": "Giàp", "clue": "Latrato del cane", "answer": "GIAP"}, {"display": "Bognon", "clue": "Gisti", "answer": "BOGNON"}, {"display": "Tavané", "clue": "Delirare", "answer": "TAVANE"}, {"display": "Sbassé", "clue": "Abbassare", "answer": "SBASSE"}, {"display": "Manofle", "clue": "Muffole", "answer": "MANOFLE"}, {"display": "Tisson", "clue": "Tizzone", "answer": "TISSON"}, {"display": "Bagna", "clue": "Trama chilo b", "answer": "BAGNA"}, {"display": "Tambàss", "clue": "Specie di racchetta in legno", "answer": "TAMBASS"}, {"display": "Pasié", "clue": "Calmarsi", "answer": "PASIE"}, {"display": "Feràta", "clue": "Ferrovia", "answer": "FERATA"}, {"display": "Locioné", "clue": "Penzolare", "answer": "LOCIONE"}, {"display": "Slans", "clue": "Slancio", "answer": "SLANS"}, {"display": "Drognolù", "clue": "Undulato", "answer": "DROGNOLU"}, {"display": "Cossòt", "clue": "Zucchino", "answer": "COSSOT"}, {"display": "Convant", "clue": "Convento", "answer": "CONVANT"}, {"display": "Indoman", "clue": "Indomani", "answer": "INDOMAN"}, {"display": "Sancanin", "clue": "Le due sporgenze in unghia", "answer": "SANCANIN"}, {"display": "Anvërtoj", "clue": "Avvolgimento", "answer": "ANVERTOJ"}, {"display": "Scartòcc", "clue": "Foglio di carta", "answer": "SCARTOCC"}, {"display": "Sostoné", "clue": "Inciampare", "answer": "SOSTONE"}, {"display": "Ampaté", "clue": "Fare patta", "answer": "AMPATE"}, {"display": "Ablì", "clue": "Abbellire", "answer": "ABLI"}, {"display": "Tésich", "clue": "Deperito", "answer": "TESICH"}, {"display": "Anrabià", "clue": "Arrabbiato", "answer": "ANRABIA"}, {"display": "Achit", "clue": "Inizio", "answer": "ACHIT"}, {"display": "Dëstilé", "clue": "Distillare", "answer": "DESTILE"}, {"display": "Saché", "clue": "Schiacciare", "answer": "SACHE"}, {"display": "Scargna", "clue": "Scherno", "answer": "SCARGNA"}, {"display": "Camoré", "clue": "Imbrogliare", "answer": "CAMORE"}, {"display": "Rossàso", "clue": "Morbillo", "answer": "ROSSASO"}, {"display": "Stofion", "clue": "Noiosone", "answer": "STOFION"}, {"display": "Pomin", "clue": "Pomello tondeggiante", "answer": "POMIN"}, {"display": "Cocomo", "clue": "Cetriolo", "answer": "COCOMO"}, {"display": "Fërloché", "clue": "Fare discorsi scentrati", "answer": "FERLOCHE"}, {"display": "Fìdich", "clue": "Fegato", "answer": "FIDICH"}, {"display": "Polidà", "clue": "Ripulita", "answer": "POLIDA"}, {"display": "Stàfa", "clue": "Staffa", "answer": "STAFA"}, {"display": "Ampërgné", "clue": "Rendere gravida", "answer": "AMPERGNE"}, {"display": "Coacesse", "clue": "Accucciolarsi", "answer": "COACESSE"}, {"display": "Ghitin", "clue": "Margherita", "answer": "GHITIN"}, {"display": "Sionzé", "clue": "Sionzesse", "answer": "SIONZE"}, {"display": "Tanca", "clue": "Tinca", "answer": "TANCA"}, {"display": "Degordì", "clue": "Furbo", "answer": "DEGORDI"}, {"display": "Vzin", "clue": "Vicino di casa", "answer": "VZIN"}, {"display": "Pipin", "clue": "Capezzolo", "answer": "PIPIN"}, {"display": "Risela", "clue": "Reticella", "answer": "RISELA"}, {"display": "Pirzé", "clue": "Animale carico di pulci", "answer": "PIRZE"}, {"display": "Gàvi", "clue": "Catino", "answer": "GAVI"}, {"display": "Ongià", "clue": "Unghiata", "answer": "ONGIA"}, {"display": "Bojàda", "clue": "Cibo mal confezionato", "answer": "BOJADA"}, {"display": "Fota", "clue": "Sbaglio", "answer": "FOTA"}, {"display": "Pëggia", "clue": "Grande quantità", "answer": "PEGGIA"}, {"display": "Molé", "clue": "Smettere", "answer": "MOLE"}, {"display": "Dëschisì", "clue": "Scucire", "answer": "DESCHISI"}, {"display": "Sgàlf", "clue": "Di persona insignificante", "answer": "SGALF"}, {"display": "Bassìa", "clue": "Abbazia", "answer": "BASSIA"}, {"display": "Prassà", "clue": "Lancio di zolle", "answer": "PRASSA"}, {"display": "Scoplà", "clue": "Scalpellata", "answer": "SCOPLA"}, {"display": "Fàt", "clue": "Fatto", "answer": "FAT"}, {"display": "Aruga", "clue": "Rucola", "answer": "ARUGA"}, {"display": "Fonga", "clue": "Avvallamento del terreno", "answer": "FONGA"}, {"display": "Zèm", "clue": "Gemito lamentoso", "answer": "ZEM"}, {"display": "Foson", "clue": "Rendimento nel lavoro", "answer": "FOSON"}, {"display": "Arlegré", "clue": "Rallegrare", "answer": "ARLEGRE"}, {"display": "Majin", "clue": "Cattivo soggetto", "answer": "MAJIN"}, {"display": "Cristàss", "clue": "Personaggio imprevedibile", "answer": "CRISTASS"}, {"display": "Armàgna", "clue": "Prozìa", "answer": "ARMAGNA"}, {"display": "Stopon", "clue": "Grosso tappo per botti", "answer": "STOPON"}, {"display": "Ciabotin", "clue": "Cascinotta", "answer": "CIABOTIN"}, {"display": "Abituà", "clue": "Pratico", "answer": "ABITUA"}, {"display": "Gàgno", "clue": "Ragazzino", "answer": "GAGNO"}, {"display": "Arbàss", "clue": "Erbaccia infestante", "answer": "ARBASS"}, {"display": "Riané", "clue": "Produrre fossi", "answer": "RIANE"}, {"display": "Scantoné", "clue": "Defilarsi", "answer": "SCANTONE"}, {"display": "Saivà", "clue": "Innaffiata", "answer": "SAIVA"}, {"display": "Aibijon", "clue": "Piselli", "answer": "AIBIJON"}, {"display": "Scursa", "clue": "Scorciatoia", "answer": "SCURSA"}, {"display": "Antërsé", "clue": "Intrecciare", "answer": "ANTERSE"}, {"display": "Toblan", "clue": "Sciocco", "answer": "TOBLAN"}, {"display": "Badòla", "clue": "Baggiano", "answer": "BADOLA"}, {"display": "Vitoàja", "clue": "Vettovaglia", "answer": "VITOAJA"}, {"display": "Sinòta", "clue": "Cenetta", "answer": "SINOTA"}, {"display": "Chì", "clue": "Raccogliere", "answer": "CHI"}, {"display": "Arbeuij", "clue": "Ribollimento", "answer": "ARBEUIJ"}, {"display": "Caponet", "clue": "Fiori di zucca ripieni", "answer": "CAPONET"}, {"display": "Vërlòpa", "clue": "Grossa pialla", "answer": "VERLOPA"}, {"display": "Salòp", "clue": "Impertinente", "answer": "SALOP"}, {"display": "Quinze", "clue": "Quindici", "answer": "QUINZE"}, {"display": "Ratatoja", "clue": "Caponata", "answer": "RATATOJA"}, {"display": "Sangitì", "clue": "Singhiozzare", "answer": "SANGITI"}, {"display": "Strologa", "clue": "Strologon", "answer": "STROLOGA"}, {"display": "Mërdon", "clue": "Ragazzo saccente", "answer": "MERDON"}, {"display": "Pepe", "clue": "Scarpe", "answer": "PEPE"}, {"display": "Mincent", "clue": "Esile", "answer": "MINCENT"}, {"display": "Troté", "clue": "Trottare", "answer": "TROTE"}, {"display": "Costum", "clue": "Costume", "answer": "COSTUM"}, {"display": "Stofia", "clue": "Noia", "answer": "STOFIA"}, {"display": "Ponze", "clue": "Pungere", "answer": "PONZE"}, {"display": "Làta", "clue": "Lantana", "answer": "LATA"}, {"display": "Tontoné", "clue": "Fare ton ton alla porta", "answer": "TONTONE"}, {"display": "Smangé", "clue": "Prudere", "answer": "SMANGE"}, {"display": "Tambussa", "clue": "Battola", "answer": "TAMBUSSA"}, {"display": "Arvnì", "clue": "Rinvenuto", "answer": "ARVNI"}, {"display": "Batié", "clue": "Battezzare", "answer": "BATIE"}, {"display": "Ciaptà", "clue": "Riparazione fatta alla buona", "answer": "CIAPTA"}, {"display": "Ambisé", "clue": "Spargere sterco", "answer": "AMBISE"}, {"display": "Andi", "clue": "Modo di muoversi", "answer": "ANDI"}, {"display": "Gionta", "clue": "Aggiunta", "answer": "GIONTA"}, {"display": "Sprocì", "clue": "Aggrinzire", "answer": "SPROCI"}, {"display": "Rua", "clue": "Bruco", "answer": "RUA"}, {"display": "Arpumé", "clue": "Ringiovanire", "answer": "ARPUME"}, {"display": "Starnìa", "clue": "Acciottolato", "answer": "STARNIA"}, {"display": "Cognà", "clue": "Cotognata", "answer": "COGNA"}, {"display": "Picàss", "clue": "Picchio", "answer": "PICASS"}, {"display": "Tomela", "clue": "Incapace", "answer": "TOMELA"}, {"display": "Aliàm", "clue": "Letame", "answer": "ALIAM"}, {"display": "Ausin", "clue": "Vicino di casa", "answer": "AUSIN"}, {"display": "Magolà", "clue": "Ammaccato", "answer": "MAGOLA"}, {"display": "Dësvisà", "clue": "Svitato", "answer": "DESVISA"}, {"display": "Dëspiojé", "clue": "Spidocchiare", "answer": "DESPIOJE"}, {"display": "San", "clue": "Sano", "answer": "SAN"}, {"display": "Angancé", "clue": "Agganciare", "answer": "ANGANCE"}, {"display": "Pzé", "clue": "Pesare", "answer": "PZE"}, {"display": "Dësarté", "clue": "Scappare", "answer": "DESARTE"}, {"display": "Ròla", "clue": "Vagabondare in modo agitato", "answer": "ROLA"}, {"display": "Raboté", "clue": "Piallare", "answer": "RABOTE"}, {"display": "Piané", "clue": "Abitante della pianura", "answer": "PIANE"}, {"display": "Sostansa", "clue": "Sostanza", "answer": "SOSTANSA"}, {"display": "Gënno", "clue": "Capelli arruffati", "answer": "GENNO"}, {"display": "Crinàda", "clue": "Sporcacciata", "answer": "CRINADA"}, {"display": "Drot", "clue": "Tiepido", "answer": "DROT"}, {"display": "Òsto", "clue": "Osteria", "answer": "OSTO"}, {"display": "Argaussé", "clue": "Rincalzare", "answer": "ARGAUSSE"}, {"display": "Anflé", "clue": "Inzaccherare", "answer": "ANFLE"}, {"display": "Vis", "clue": "Vite in ferro", "answer": "VIS"}, {"display": "Tapissé", "clue": "Tappezzare", "answer": "TAPISSE"}, {"display": "Faità", "clue": "Abituato", "answer": "FAITA"}, {"display": "Zarda", "clue": "Freddo intenso", "answer": "ZARDA"}, {"display": "Ciapà", "clue": "Preso da forte raffreddore", "answer": "CIAPA"}, {"display": "Ambaussé", "clue": "Capovolgere", "answer": "AMBAUSSE"}, {"display": "Mastiàss", "clue": "Qualcosa di mal riuscito", "answer": "MASTIASS"}, {"display": "Sfragel", "clue": "Massacro", "answer": "SFRAGEL"}, {"display": "Giora", "clue": "Mucca sterile per vecchiaia", "answer": "GIORA"}, {"display": "Giusta", "clue": "Avv", "answer": "GIUSTA"}, {"display": "Fissela", "clue": "Spago fine", "answer": "FISSELA"}, {"display": "Garàs", "clue": "Garage", "answer": "GARAS"}, {"display": "Clin", "clue": "Capecchio", "answer": "CLIN"}, {"display": "Sieta", "clue": "Recipiente basso", "answer": "SIETA"}, {"display": "Ompa", "clue": "Gogna", "answer": "OMPA"}, {"display": "Gavàda", "clue": "Stupidaggine", "answer": "GAVADA"}, {"display": "Smërdé", "clue": "Criticare", "answer": "SMERDE"}, {"display": "Anvìa", "clue": "Desiderio", "answer": "ANVIA"}, {"display": "Tòpica", "clue": "Grave errore", "answer": "TOPICA"}, {"display": "Tërliché", "clue": "Andare velocemente", "answer": "TERLICHE"}, {"display": "Mistà", "clue": "Immagini sacre", "answer": "MISTA"}, {"display": "Mut", "clue": "Muto", "answer": "MUT"}, {"display": "Corenton", "clue": "Danza", "answer": "CORENTON"}, {"display": "Cavaloné", "clue": "Verbo", "answer": "CAVALONE"}, {"display": "Gàv", "clue": "Scavo", "answer": "GAV"}, {"display": "Fanciòt", "clue": "Ad asti", "answer": "FANCIOT"}, {"display": "Pàga", "clue": "Come paga o ricompensa", "answer": "PAGA"}, {"display": "Busiard", "clue": "Bugiardo", "answer": "BUSIARD"}, {"display": "Panoja", "clue": "Pappagorgia", "answer": "PANOJA"}, {"display": "Ansin", "clue": "Uncino", "answer": "ANSIN"}, {"display": "Levelì", "clue": "Quella roba lì", "answer": "LEVELI"}, {"display": "Lëggnatà", "clue": "Legnata", "answer": "LEGGNATA"}, {"display": "Abriv", "clue": "Abbrivo", "answer": "ABRIV"}, {"display": "Castagné", "clue": "Castagneto", "answer": "CASTAGNE"}, {"display": "Stòrze", "clue": "Storcere", "answer": "STORZE"}, {"display": "Dëscòst", "clue": "Distante", "answer": "DESCOST"}, {"display": "Cocia", "clue": "Mastìa mastìa", "answer": "COCIA"}, {"display": "Gitàj", "clue": "Legacci per calzature", "answer": "GITAJ"}, {"display": "Brinëtta", "clue": "Brunetta carina", "answer": "BRINETTA"}, {"display": "Fatighé", "clue": "Faticare", "answer": "FATIGHE"}, {"display": "Ressia", "clue": "Segone manuale grande", "answer": "RESSIA"}, {"display": "Cavij", "clue": "Picchetto", "answer": "CAVIJ"}, {"display": "Përfiré", "clue": "Sopraffilare", "answer": "PERFIRE"}, {"display": "Snarton", "clue": "Luogo scosceso", "answer": "SNARTON"}, {"display": "Orèmoss", "clue": "Lunga sgridata", "answer": "OREMOSS"}, {"display": "Spussié", "clue": "Puzzare", "answer": "SPUSSIE"}, {"display": "Ansaché", "clue": "Insaccare", "answer": "ANSACHE"}, {"display": "Nech", "clue": "Abbacchiato", "answer": "NECH"}, {"display": "Rand", "clue": "Raso", "answer": "RAND"}, {"display": "Dëscolà", "clue": "Scollato", "answer": "DESCOLA"}, {"display": "Manz", "clue": "Vitello", "answer": "MANZ"}, {"display": "Smangià", "clue": "Logoro", "answer": "SMANGIA"}, {"display": "Sopaton", "clue": "Zoppacelo", "answer": "SOPATON"}, {"display": "Rian", "clue": "Ruscello", "answer": "RIAN"}, {"display": "Blòch", "clue": "Blocco", "answer": "BLOCH"}, {"display": "Pleuja", "clue": "Pelle", "answer": "PLEUJA"}, {"display": "Pajon", "clue": "Giaciglio", "answer": "PAJON"}, {"display": "Ross", "clue": "Rosso", "answer": "ROSS"}, {"display": "Aivasson", "clue": "Acquazzone", "answer": "AIVASSON"}, {"display": "Belfé", "clue": "Facile", "answer": "BELFE"}, {"display": "Plischè", "clue": "Mangiare senza appetito", "answer": "PLISCHE"}, {"display": "Alvà", "clue": "Pasta lievitata", "answer": "ALVA"}, {"display": "Copet", "clue": "Collottola", "answer": "COPET"}, {"display": "Fanà", "clue": "Affannato", "answer": "FANA"}, {"display": "Ambassmé", "clue": "Imbalsamare", "answer": "AMBASSME"}, {"display": "Costé", "clue": "Costare", "answer": "COSTE"}, {"display": "Saré", "clue": "Salare", "answer": "SARE"}, {"display": "Panëstrà", "clue": "Tramezzo di assi", "answer": "PANESTRA"}, {"display": "Raneta", "clue": "Mela renetta del canadà", "answer": "RANETA"}, {"display": "Fodà", "clue": "Grembiulotto", "answer": "FODA"}, {"display": "Dossium", "clue": "Sapore dolciastro", "answer": "DOSSIUM"}, {"display": "Arsoné", "clue": "Salutare", "answer": "ARSONE"}, {"display": "Gnaugné", "clue": "Miagolare", "answer": "GNAUGNE"}, {"display": "Ciaràfi", "clue": "Cianfrusaglia", "answer": "CIARAFI"}, {"display": "Spacià", "clue": "Pulitura del camino", "answer": "SPACIA"}, {"display": "Piotàssa", "clue": "Zampacela", "answer": "PIOTASSA"}, {"display": "Tombin", "clue": "Gaffe", "answer": "TOMBIN"}, {"display": "Pagnàco", "clue": "Persona tozza", "answer": "PAGNACO"}, {"display": "Posson", "clue": "Spinta", "answer": "POSSON"}, {"display": "Stanga", "clue": "Colpo di spranga", "answer": "STANGA"}, {"display": "Levàta", "clue": "Prelievo settimanale", "answer": "LEVATA"}, {"display": "Boalòt", "clue": "Manzo", "answer": "BOALOT"}, {"display": "Flan", "clue": "Timballo di pasta", "answer": "FLAN"}, {"display": "Bondé", "clue": "Essere svelti nel fare", "answer": "BONDE"}, {"display": "Biné", "clue": "Abbinare", "answer": "BINE"}, {"display": "Masel", "clue": "Macello", "answer": "MASEL"}, {"display": "Badàgo", "clue": "Lento nel capire", "answer": "BADAGO"}, {"display": "Dëstopé", "clue": "Sturare una bottiglia", "answer": "DESTOPE"}, {"display": "Sarne", "clue": "Scegliere", "answer": "SARNE"}, {"display": "Sghërcià", "clue": "Schizzata", "answer": "SGHERCIA"}, {"display": "Bosardin", "clue": "Giornale", "answer": "BOSARDIN"}, {"display": "Flepà", "clue": "Botta", "answer": "FLEPA"}, {"display": "Vái", "clue": "Badile", "answer": "VAI"}, {"display": "Sàch", "clue": "Sacco", "answer": "SACH"}, {"display": "Liàgn", "clue": "Legaccio per covoni", "answer": "LIAGN"}, {"display": "Armis", "clue": "Usurato", "answer": "ARMIS"}, {"display": "Bërtavlé", "clue": "Parlare molto", "answer": "BERTAVLE"}, {"display": "Mini", "clue": "Domenico", "answer": "MINI"}, {"display": "Dindin", "clue": "Soldi", "answer": "DINDIN"}, {"display": "Pedáini", "clue": "Sgorbie", "answer": "PEDAINI"}, {"display": "Màch", "clue": "Ammaccato", "answer": "MACH"}, {"display": "Tërlàso", "clue": "Voglia matta", "answer": "TERLASO"}, {"display": "Gigiat", "clue": "Desiderio", "answer": "GIGIAT"}, {"display": "Simitìa", "clue": "Surrogato", "answer": "SIMITIA"}, {"display": "Fërton", "clue": "Un sacco di botte", "answer": "FERTON"}, {"display": "Laudé", "clue": "Lodare", "answer": "LAUDE"}, {"display": "Avzin", "clue": "Vicino di casa", "answer": "AVZIN"}, {"display": "Pcon", "clue": "Boccone", "answer": "PCON"}, {"display": "Bërnà", "clue": "Minestrone per animali", "answer": "BERNA"}, {"display": "Lanon", "clue": "Fiacco", "answer": "LANON"}, {"display": "Sbërluse", "clue": "Luccicare", "answer": "SBERLUSE"}, {"display": "Sbordi", "clue": "Sconvolto", "answer": "SBORDI"}, {"display": "Pcinà", "clue": "Pettinata alla svelta", "answer": "PCINA"}, {"display": "Langàssa", "clue": "Nodo delle stringhe", "answer": "LANGASSA"}, {"display": "Violin", "clue": "Pitale", "answer": "VIOLIN"}, {"display": "Gòmit", "clue": "Vomito", "answer": "GOMIT"}, {"display": "Sbugia", "clue": "Frana", "answer": "SBUGIA"}, {"display": "Scanfé", "clue": "Allontanare", "answer": "SCANFE"}, {"display": "Sainé", "clue": "Cenare", "answer": "SAINE"}, {"display": "Anguanté", "clue": "Acciuffare", "answer": "ANGUANTE"}, {"display": "Carieu", "clue": "Carro-botte", "answer": "CARIEU"}, {"display": "Sruta", "clue": "Sugo", "answer": "SRUTA"}, {"display": "Lorda", "clue": "Ubriacatura", "answer": "LORDA"}, {"display": "Polënton", "clue": "Persona lenta nei lavori", "answer": "POLENTON"}, {"display": "Vissi", "clue": "Vizio", "answer": "VISSI"}, {"display": "Bieton", "clue": "Banconota di grosso taglio", "answer": "BIETON"}, {"display": "Picnin", "clue": "Puntiglioso", "answer": "PICNIN"}, {"display": "Argionze", "clue": "Ricongiungere", "answer": "ARGIONZE"}, {"display": "Ciausson", "clue": "Chiacchierona", "answer": "CIAUSSON"}, {"display": "Amòto", "clue": "Motocicletta", "answer": "AMOTO"}, {"display": "Antossié", "clue": "Intossicare", "answer": "ANTOSSIE"}, {"display": "Pastissé", "clue": "Pasticciare", "answer": "PASTISSE"}, {"display": "Ampe", "clue": "Riempire", "answer": "AMPE"}, {"display": "Ravàs", "clue": "Lupo rapace", "answer": "RAVAS"}, {"display": "Portò", "clue": "Portata", "answer": "PORTO"}, {"display": "Aborì", "clue": "Aborrire", "answer": "ABORI"}, {"display": "Abitin", "clue": "Piccolo santino di stoffa", "answer": "ABITIN"}, {"display": "Scora", "clue": "Scuola", "answer": "SCORA"}, {"display": "Slesa", "clue": "Slitta", "answer": "SLESA"}, {"display": "Bisiàrd", "clue": "Bugiardo", "answer": "BISIARD"}, {"display": "Longh", "clue": "Subito", "answer": "LONGH"}, {"display": "Manavela", "clue": "Manovella", "answer": "MANAVELA"}, {"display": "Zoàtich", "clue": "Tassa sulle bestie da lavoro", "answer": "ZOATICH"}, {"display": "Biaràva", "clue": "Bietola rossa da cucina", "answer": "BIARAVA"}, {"display": "Leciòt", "clue": "Lettuccio", "answer": "LECIOT"}, {"display": "Damangé", "clue": "Cibo", "answer": "DAMANGE"}, {"display": "Cané", "clue": "Canneto", "answer": "CANE"}, {"display": "Salopàda", "clue": "Malefatta", "answer": "SALOPADA"}, {"display": "Toìjo", "clue": "Bimbo molto vivace", "answer": "TOIJO"}, {"display": "Siola", "clue": "Cipolla", "answer": "SIOLA"}, {"display": "Bastion", "clue": "Mucchi di fieno", "answer": "BASTION"}, {"display": "Nina", "clue": "Bimba", "answer": "NINA"}, {"display": "Sicòt", "clue": "Zucchino", "answer": "SICOT"}, {"display": "Spianà", "clue": "Spianata", "answer": "SPIANA"}, {"display": "Anlordì", "clue": "Ubriacato", "answer": "ANLORDI"}, {"display": "Tapiss", "clue": "Tappeto", "answer": "TAPISS"}, {"display": "Chinon", "clue": "Grossa", "answer": "CHINON"}, {"display": "Arfidé", "clue": "Rifiutare", "answer": "ARFIDE"}, {"display": "Mugia", "clue": "Mucchio", "answer": "MUGIA"}, {"display": "Piòla", "clue": "Scure", "answer": "PIOLA"}, {"display": "Colanin", "clue": "Collarino del cane", "answer": "COLANIN"}, {"display": "Mërdé", "clue": "Persona impertinente", "answer": "MERDE"}, {"display": "Barlum", "clue": "Barlume", "answer": "BARLUM"}, {"display": "Ansiné", "clue": "Uncinare", "answer": "ANSINE"}, {"display": "Fërluch", "clue": "Soldi", "answer": "FERLUCH"}, {"display": "Sep", "clue": "Suola di legno degli zoccoli", "answer": "SEP"}, {"display": "Pataloch", "clue": "Scimunito", "answer": "PATALOCH"}, {"display": "Risìpola", "clue": "Erisipela", "answer": "RISIPOLA"}, {"display": "Saivé", "clue": "Annaffiare", "answer": "SAIVE"}, {"display": "Quacesse", "clue": "Accovacciarsi", "answer": "QUACESSE"}, {"display": "Orlé", "clue": "Orlare", "answer": "ORLE"}, {"display": "Limissel", "clue": "Gomitolo di lana", "answer": "LIMISSEL"}, {"display": "Sëstin", "clue": "Cestino", "answer": "SESTIN"}, {"display": "Roncàje", "clue": "Evonimo", "answer": "RONCAJE"}, {"display": "Ostangh", "clue": "Agostano", "answer": "OSTANGH"}, {"display": "Frisin", "clue": "Donnina", "answer": "FRISIN"}, {"display": "Sira", "clue": "Cera", "answer": "SIRA"}, {"display": "Catalèt", "clue": "Feretro", "answer": "CATALET"}, {"display": "Passà", "clue": "Passato", "answer": "PASSA"}, {"display": "Caross", "clue": "Carretto", "answer": "CAROSS"}, {"display": "Riondin", "clue": "Cerchietto", "answer": "RIONDIN"}, {"display": "Galà", "clue": "Bevuta", "answer": "GALA"}, {"display": "Castijé", "clue": "Castigare", "answer": "CASTIJE"}, {"display": "Paciàss", "clue": "Pozzanghera", "answer": "PACIASS"}, {"display": "Cossagn", "clue": "Capitozza", "answer": "COSSAGN"}, {"display": "Bigarà", "clue": "Variegato", "answer": "BIGARA"}, {"display": "Bità", "clue": "Germogliamento", "answer": "BITA"}, {"display": "Pàrte", "clue": "Partire", "answer": "PARTE"}, {"display": "Nòm", "clue": "Insulto", "answer": "NOM"}, {"display": "Bombonin", "clue": "Forma di pasta da minestrina", "answer": "BOMBONIN"}, {"display": "Stofi", "clue": "Stufo", "answer": "STOFI"}, {"display": "Ampurt", "clue": "Persona golosa", "answer": "AMPURT"}, {"display": "Arpáus", "clue": "Riposo", "answer": "ARPAUS"}, {"display": "Lissìa", "clue": "Lucia", "answer": "LISSIA"}, {"display": "Vàrdia", "clue": "Guardia", "answer": "VARDIA"}, {"display": "Ancimané", "clue": "Cementare", "answer": "ANCIMANE"}, {"display": "Sòco", "clue": "Zoccola tutto-legno", "answer": "SOCO"}, {"display": "Cërnàja", "clue": "Fracasso", "answer": "CERNAJA"}, {"display": "Fracanda", "clue": "Abito mal confezionato", "answer": "FRACANDA"}, {"display": "Rasoné", "clue": "Ragionare", "answer": "RASONE"}, {"display": "Biancat", "clue": "Bianchetto", "answer": "BIANCAT"}, {"display": "Fëttàssa", "clue": "Grossa fetta", "answer": "FETTASSA"}, {"display": "Flanela", "clue": "Flanella", "answer": "FLANELA"}, {"display": "Cagneus", "clue": "Bastarduzzo", "answer": "CAGNEUS"}, {"display": "Tanda", "clue": "Tendina da finestra", "answer": "TANDA"}, {"display": "Sagné", "clue": "Perdere sangue da una ferita", "answer": "SAGNE"}, {"display": "Filon", "clue": "Furbo", "answer": "FILON"}, {"display": "Ipotega", "clue": "Ipoteca", "answer": "IPOTEGA"}, {"display": "Ficia", "clue": "Corsa molto veloce", "answer": "FICIA"}, {"display": "Scatel", "clue": "Satira", "answer": "SCATEL"}, {"display": "Massuch", "clue": "Testardo", "answer": "MASSUCH"}, {"display": "Tocat", "clue": "Pezzetto", "answer": "TOCAT"}, {"display": "Spiane", "clue": "Spianare", "answer": "SPIANE"}, {"display": "Pich", "clue": "Piccone", "answer": "PICH"}, {"display": "Angolfé", "clue": "Ingolfare", "answer": "ANGOLFE"}, {"display": "Bagnat", "clue": "Salsa di aglio", "answer": "BAGNAT"}, {"display": "Basoté", "clue": "Baciucchiare", "answer": "BASOTE"}, {"display": "Cornarsi", "clue": "Commercio", "answer": "CORNARSI"}, {"display": "Passáu", "clue": "Passaggio", "answer": "PASSAU"}, {"display": "Ambrì", "clue": "Arruffato", "answer": "AMBRI"}, {"display": "Botum", "clue": "Calcestruzzo", "answer": "BOTUM"}, {"display": "Lvé", "clue": "Crescere", "answer": "LVE"}, {"display": "Sbërcia", "clue": "Frana", "answer": "SBERCIA"}, {"display": "Prepo", "clue": "Prepotente", "answer": "PREPO"}, {"display": "Fòrt", "clue": "Forte", "answer": "FORT"}, {"display": "Càd", "clue": "Caldo", "answer": "CAD"}, {"display": "Fonghet", "clue": "Follare", "answer": "FONGHET"}, {"display": "Schiche", "clue": "Scherno", "answer": "SCHICHE"}, {"display": "Sgnaché", "clue": "Schiacciare", "answer": "SGNACHE"}, {"display": "Ardì", "clue": "Ardito", "answer": "ARDI"}, {"display": "Afèt", "clue": "Affezione", "answer": "AFET"}, {"display": "Ansavonà", "clue": "Lavata di capo", "answer": "ANSAVONA"}, {"display": "Tronché", "clue": "Troncare", "answer": "TRONCHE"}, {"display": "Anvëstì", "clue": "Investire", "answer": "ANVESTI"}, {"display": "Beté", "clue": "Ebete", "answer": "BETE"}, {"display": "Panucc", "clue": "Catlinucc brusapanucc", "answer": "PANUCC"}, {"display": "Feroviè", "clue": "Ferroviere", "answer": "FEROVIE"}, {"display": "Armandé", "clue": "Rinviare", "answer": "ARMANDE"}, {"display": "Lapàssa", "clue": "Orecchia", "answer": "LAPASSA"}, {"display": "Ciocalon", "clue": "Ubriacone", "answer": "CIOCALON"}, {"display": "Fiòca", "clue": "Neve", "answer": "FIOCA"}, {"display": "Squitàm", "clue": "Pollina", "answer": "SQUITAM"}, {"display": "Scagnet", "clue": "Sgabellino", "answer": "SCAGNET"}, {"display": "Brisum", "clue": "Bruciore", "answer": "BRISUM"}, {"display": "Bobó", "clue": "Piccolo malanno", "answer": "BOBO"}, {"display": "Pàst", "clue": "Pasto", "answer": "PAST"}, {"display": "Bërlicà", "clue": "Leccata", "answer": "BERLICA"}, {"display": "Barlet", "clue": "Colchico", "answer": "BARLET"}, {"display": "Fondajum", "clue": "Fondaccio", "answer": "FONDAJUM"}, {"display": "Matin", "clue": "Mattino", "answer": "MATIN"}, {"display": "Rapolé", "clue": "Raspollare", "answer": "RAPOLE"}, {"display": "Birin", "clue": "Capezzolo", "answer": "BIRIN"}, {"display": "Rëmnesse", "clue": "Rotolarsi", "answer": "REMNESSE"}, {"display": "Patërla", "clue": "Ciabatta aperta dietro", "answer": "PATERLA"}, {"display": "Arijum", "clue": "Ginestre", "answer": "ARIJUM"}, {"display": "Cheucia", "clue": "Cottura", "answer": "CHEUCIA"}, {"display": "Batuva", "clue": "Battuta", "answer": "BATUVA"}, {"display": "Ampotega", "clue": "Ipoteca", "answer": "AMPOTEGA"}, {"display": "Arzultà", "clue": "Risultato", "answer": "ARZULTA"}, {"display": "Sfërfojé", "clue": "Agitarsi nel lavoro", "answer": "SFERFOJE"}, {"display": "Coloché", "clue": "Sposarsi", "answer": "COLOCHE"}, {"display": "Gripesse", "clue": "Gripparsi", "answer": "GRIPESSE"}, {"display": "Purz", "clue": "Pulce", "answer": "PURZ"}, {"display": "Centrin", "clue": "Centrino da tavolo", "answer": "CENTRIN"}, {"display": "Ciocaton", "clue": "Ubriacone", "answer": "CIOCATON"}, {"display": "Boletin", "clue": "Giornale radio", "answer": "BOLETIN"}, {"display": "Sbàj", "clue": "Semiaperto", "answer": "SBAJ"}, {"display": "Fimant", "clue": "Suffumigi", "answer": "FIMANT"}, {"display": "Bidone", "clue": "Imbrogliare", "answer": "BIDONE"}, {"display": "Caváu", "clue": "Contadino", "answer": "CAVAU"}, {"display": "Boè", "clue": "Bovaro", "answer": "BOE"}, {"display": "Cobié", "clue": "Accoppiare", "answer": "COBIE"}, {"display": "Piatlin", "clue": "Scodellino", "answer": "PIATLIN"}, {"display": "Anvisché", "clue": "Accendere", "answer": "ANVISCHE"}, {"display": "Rivé", "clue": "Arrivare", "answer": "RIVE"}, {"display": "Ciociojé", "clue": "Sussurrare in un orecchio", "answer": "CIOCIOJE"}, {"display": "Maròch", "clue": "Marocco", "answer": "MAROCH"}, {"display": "Amboché", "clue": "Imboccare", "answer": "AMBOCHE"}, {"display": "Tosse", "clue": "Tassare", "answer": "TOSSE"}, {"display": "Anmariné", "clue": "Ammalarsi", "answer": "ANMARINE"}, {"display": "Cërlàch", "clue": "Grande macchia sul pavimento", "answer": "CERLACH"}, {"display": "Biàva", "clue": "Biada", "answer": "BIAVA"}, {"display": "Brisatà", "clue": "Bruciacchiato", "answer": "BRISATA"}, {"display": "Sgiaflat", "clue": "Schiaffetto", "answer": "SGIAFLAT"}, {"display": "Dòrgna", "clue": "Ammaccatura", "answer": "DORGNA"}, {"display": "Cré", "clue": "Gessetto da sartoria", "answer": "CRE"}, {"display": "Topin", "clue": "Vaso da notte", "answer": "TOPIN"}, {"display": "Bardesse", "clue": "Agghindarsi", "answer": "BARDESSE"}, {"display": "Pastura", "clue": "Lat", "answer": "PASTURA"}, {"display": "Fingàrd", "clue": "Infingardo", "answer": "FINGARD"}, {"display": "Ausiné", "clue": "Avvicinare", "answer": "AUSINE"}, {"display": "Posca", "clue": "Rifermentazione dei graspi", "answer": "POSCA"}, {"display": "Foìn", "clue": "Faìna", "answer": "FOIN"}, {"display": "Oncërlon", "clue": "Uno sbadato", "answer": "ONCERLON"}, {"display": "Ciapin", "clue": "Ferro da cavallo", "answer": "CIAPIN"}, {"display": "Sgàra", "clue": "Mascalzone", "answer": "SGARA"}, {"display": "Arbité", "clue": "Raccogliere assieme", "answer": "ARBITE"}, {"display": "Scàrt", "clue": "Scarto", "answer": "SCART"}, {"display": "Bocioné", "clue": "Massaggiare", "answer": "BOCIONE"}, {"display": "Arfuv", "clue": "Rifiuto", "answer": "ARFUV"}, {"display": "Màfia", "clue": "Arroganza", "answer": "MAFIA"}, {"display": "Pivò", "clue": "Perno", "answer": "PIVO"}, {"display": "Dabzògn", "clue": "Bisogno", "answer": "DABZOGN"}, {"display": "Fassé", "clue": "Fasciare", "answer": "FASSE"}, {"display": "Falì", "clue": "Persona infida", "answer": "FALI"}, {"display": "Pastran", "clue": "Cappotto", "answer": "PASTRAN"}, {"display": "Catà", "clue": "Comprato", "answer": "CATA"}, {"display": "Stanghé", "clue": "Dare un brutto voto", "answer": "STANGHE"}, {"display": "Badaloch", "clue": "Scimunito", "answer": "BADALOCH"}, {"display": "Pëntné", "clue": "Pettinare", "answer": "PENTNE"}, {"display": "Rëssiáu", "clue": "Boscaiolo", "answer": "RESSIAU"}, {"display": "Vàrda", "clue": "Guardia", "answer": "VARDA"}, {"display": "Bicclon", "clue": "Bicchierone", "answer": "BICCLON"}, {"display": "Cogé", "clue": "Coricare", "answer": "COGE"}, {"display": "Comansé", "clue": "Cominciare", "answer": "COMANSE"}, {"display": "Picat", "clue": "Piolo", "answer": "PICAT"}, {"display": "Sosché", "clue": "Gestire", "answer": "SOSCHE"}, {"display": "Ruva", "clue": "Bruco", "answer": "RUVA"}, {"display": "Picërla", "clue": "Rifermentazione dei graspi", "answer": "PICERLA"}, {"display": "Piosmon", "clue": "Viziato", "answer": "PIOSMON"}, {"display": "Moronà", "clue": "Urto di punta", "answer": "MORONA"}, {"display": "Alogé", "clue": "Alloggiare", "answer": "ALOGE"}, {"display": "Ansogné", "clue": "Sognare qualcosa", "answer": "ANSOGNE"}, {"display": "Sionzàda", "clue": "Un fracco di botte", "answer": "SIONZADA"}, {"display": "Fassëlla", "clue": "Cestello", "answer": "FASSELLA"}, {"display": "Lignenga", "clue": "Gnanga", "answer": "LIGNENGA"}, {"display": "Vesse", "clue": "Essere", "answer": "VESSE"}, {"display": "Bacialé", "clue": "Un mantello", "answer": "BACIALE"}, {"display": "Lasagnon", "clue": "Pigro", "answer": "LASAGNON"}, {"display": "Apòsta", "clue": "Apposta", "answer": "APOSTA"}]
+;
+
+let POOL = FALLBACK_POOL;
+
+async function loadPoolFromBackend(){
+  try{
+    const res = await fetch(BACKEND_URL + "/pool");
+    if(!res.ok) throw new Error("risposta non ok");
+    const data = await res.json();
+    if(Array.isArray(data) && data.length > 0){
+      POOL = data;
+    }
+  }catch(err){
+    console.warn("Backend non raggiungibile, uso il dizionario incorporato.", err);
+  }
+}
+
+// ---------- Crossword generator ----------
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function attemptBuild(pool, BOUND, maxWords, minLen, maxLen){
+  let candidates = pool.filter(c => c.answer.length>=minLen && c.answer.length<=maxLen);
+  candidates = shuffle(candidates.slice());
+  candidates.sort((a,b)=>{
+    const sa = Math.abs(a.answer.length-5) + Math.random()*2;
+    const sb = Math.abs(b.answer.length-5) + Math.random()*2;
+    return sa-sb;
+  });
+  if(candidates.length===0) return null;
+
+  const GRID = 41, CENTER = 20;
+  const grid = Array.from({length:GRID},()=>Array(GRID).fill(null));
+  const hOwner = Array.from({length:GRID},()=>Array(GRID).fill(false));
+  const vOwner = Array.from({length:GRID},()=>Array(GRID).fill(false));
+  const placed = [];
+  const used = new Set();
+
+  function bboxWith(r,col,direction,L){
+    let rr0=r, rr1=r, cc0=col, cc1=col;
+    if(direction==='H'){ cc1 = col+L-1; } else { rr1 = r+L-1; }
+    let rows=[rr0,rr1], cols=[cc0,cc1];
+    for(const p of placed){
+      const endR = p.row + (p.dir==='V'? p.answer.length-1:0);
+      const endC = p.col + (p.dir==='H'? p.answer.length-1:0);
+      rows.push(p.row, endR);
+      cols.push(p.col, endC);
+    }
+    const minR=Math.min(...rows), maxR=Math.max(...rows);
+    const minC=Math.min(...cols), maxC=Math.max(...cols);
+    return [maxR-minR+1, maxC-minC+1];
+  }
+
+  function canPlace(nw,row,col,direction){
+    const L = nw.length;
+    if(direction==='H'){ if(col<0||col+L>GRID||row<0||row>=GRID) return null; }
+    else { if(row<0||row+L>GRID||col<0||col>=GRID) return null; }
+    const owner = direction==='H'? hOwner : vOwner;
+    let crossings = 0;
+    for(let i=0;i<L;i++){
+      const r = row + (direction==='V'? i:0);
+      const c = col + (direction==='H'? i:0);
+      if(owner[r][c]) return null;
+      const cell = grid[r][c];
+      if(cell!==null){
+        if(cell!==nw[i]) return null;
+        crossings++;
+      } else {
+        if(direction==='H'){
+          if(r-1>=0 && grid[r-1][c]!==null) return null;
+          if(r+1<GRID && grid[r+1][c]!==null) return null;
+        } else {
+          if(c-1>=0 && grid[r][c-1]!==null) return null;
+          if(c+1<GRID && grid[r][c+1]!==null) return null;
+        }
+      }
+    }
+    if(direction==='H'){
+      if(col-1>=0 && grid[row][col-1]!==null) return null;
+      if(col+L<GRID && grid[row][col+L]!==null) return null;
+    } else {
+      if(row-1>=0 && grid[row-1][col]!==null) return null;
+      if(row+L<GRID && grid[row+L][col]!==null) return null;
+    }
+    if(crossings===0 && placed.length>0) return null;
+    if(placed.length>0){
+      const [h,w] = bboxWith(row,col,direction,L);
+      if(h>BOUND||w>BOUND) return null;
+    }
+    return crossings;
+  }
+
+  function place(nw,row,col,direction){
+    const owner = direction==='H'? hOwner : vOwner;
+    for(let i=0;i<nw.length;i++){
+      const r = row + (direction==='V'?i:0);
+      const c = col + (direction==='H'?i:0);
+      grid[r][c]=nw[i];
+      owner[r][c]=true;
+    }
+  }
+
+  const first = candidates[0];
+  const row0 = CENTER, col0 = CENTER - Math.floor(first.answer.length/2);
+  place(first.answer,row0,col0,'H');
+  placed.push(Object.assign({}, first, {row:row0, col:col0, dir:'H'}));
+  used.add(first.answer);
+
+  for(let pass=0; pass<4; pass++){
+    let progress = false;
+    for(const cand of candidates.slice(1)){
+      if(used.has(cand.answer)) continue;
+      if(placed.length>=maxWords) break;
+      const nw = cand.answer;
+      let best=null, bestScore=-1;
+      for(const pw of placed){
+        for(let i=0;i<nw.length;i++){
+          for(let j=0;j<pw.answer.length;j++){
+            if(nw[i]===pw.answer[j]){
+              let r,c,d;
+              if(pw.dir==='H'){ r=pw.row-i; c=pw.col+j; d='V'; }
+              else { r=pw.row+j; c=pw.col-i; d='H'; }
+              const score = canPlace(nw,r,c,d);
+              if(score!==null && score>bestScore){ bestScore=score; best=[r,c,d]; }
+            }
+          }
+        }
+      }
+      if(best){
+        place(nw,best[0],best[1],best[2]);
+        placed.push(Object.assign({}, cand, {row:best[0], col:best[1], dir:best[2]}));
+        used.add(nw);
+        progress = true;
+      }
+    }
+    if(!progress) break;
+  }
+
+  const letterOwner = {};
+  for(const p of placed){
+    for(let i=0;i<p.answer.length;i++){
+      const r = p.row + (p.dir==='V'?i:0);
+      const c = p.col + (p.dir==='H'?i:0);
+      const key = r+','+c;
+      letterOwner[key] = (letterOwner[key]||0)+1;
+    }
+  }
+  let crossings=0;
+  for(const k in letterOwner) if(letterOwner[k]>1) crossings++;
+
+  return {placed, crossings};
+}
+
+function buildPuzzle(){
+  const BOUND = 12, MAX_WORDS = 15, MIN_LEN = 3, MAX_LEN = 7;
+  let best = null;
+  for(let attempt=0; attempt<28; attempt++){
+    const result = attemptBuild(POOL, BOUND, MAX_WORDS, MIN_LEN, MAX_LEN);
+    if(!result) continue;
+    const score = result.crossings*10 + result.placed.length;
+    const bestScore = best ? best.crossings*10 + best.placed.length : -1;
+    if(score > bestScore) best = result;
+  }
+  const placed = best.placed;
+
+  let minR=Infinity, maxR=-Infinity, minC=Infinity, maxC=-Infinity;
+  for(const p of placed){
+    const endR = p.row + (p.dir==='V'? p.answer.length-1:0);
+    const endC = p.col + (p.dir==='H'? p.answer.length-1:0);
+    minR = Math.min(minR, p.row, endR);
+    maxR = Math.max(maxR, p.row, endR);
+    minC = Math.min(minC, p.col, endC);
+    maxC = Math.max(maxC, p.col, endC);
+  }
+  for(const p of placed){ p.row -= minR; p.col -= minC; }
+  const rows = maxR-minR+1, cols = maxC-minC+1;
+
+  const startKeys = [...new Set(placed.map(p=>p.row+','+p.col))]
+    .map(k=>k.split(',').map(Number))
+    .sort((a,b)=> a[0]-b[0] || a[1]-b[1]);
+  const numMap = {};
+  startKeys.forEach((key,idx)=>{ numMap[key.join(',')] = idx+1; });
+
+  const words = placed.map(p => ({
+    answer: p.answer, display: p.display, clue: p.clue,
+    row: p.row, col: p.col, dir: p.dir, num: numMap[p.row+','+p.col]
+  })).sort((a,b)=> a.num-b.num || (a.dir==='H'?0:1)-(b.dir==='H'?0:1));
+
+  return {rows, cols, words};
+}
+
+// ---------- Rendering & interaction ----------
+let DATA, cellMap, inputs, cellDivs, currentCell, currentDir, currentWord;
+
+function renderPuzzle(){
+  DATA = buildPuzzle();
+  cellMap = {};
+  DATA.words.forEach(w=>{
+    for(let i=0;i<w.answer.length;i++){
+      const r = w.row + (w.dir==='V'? i:0);
+      const c = w.col + (w.dir==='H'? i:0);
+      const key = r+','+c;
+      if(!cellMap[key]) cellMap[key] = {letter:w.answer[i], words:[]};
+      cellMap[key].words.push({w, index:i});
+    }
+  });
+
+  const startNums = {};
+  DATA.words.forEach(w=>{ startNums[w.row+','+w.col] = w.num; });
+
+  const gridEl = document.getElementById('grid');
+  gridEl.innerHTML = '';
+  gridEl.style.gridTemplateColumns = `repeat(${DATA.cols}, 30px)`;
+  gridEl.style.gridTemplateRows = `repeat(${DATA.rows}, 30px)`;
+
+  inputs = {}; cellDivs = {};
+  currentCell = null; currentDir='H'; currentWord=null;
+
+  for(let r=0;r<DATA.rows;r++){
+    for(let c=0;c<DATA.cols;c++){
+      const key = r+','+c;
+      const div = document.createElement('div');
+      if(!cellMap[key]){
+        div.className='cell block';
+        gridEl.appendChild(div);
+        continue;
+      }
+      div.className='cell';
+      div.dataset.r=r; div.dataset.c=c;
+      if(startNums[key]){
+        const num = document.createElement('span');
+        num.className='num';
+        num.textContent = startNums[key];
+        div.appendChild(num);
+      }
+      const input = document.createElement('input');
+      input.maxLength=1;
+      input.autocomplete='off';
+      input.spellcheck=false;
+      div.appendChild(input);
+      gridEl.appendChild(div);
+      inputs[key]=input;
+      cellDivs[key]=div;
+
+      input.addEventListener('focus', ()=> selectCell(r,c));
+      input.addEventListener('click', ()=>{
+        if(currentCell && currentCell.r===r && currentCell.c===c) toggleDirection();
+        else selectCell(r,c);
+      });
+      input.addEventListener('input', (e)=>{
+        const val = e.target.value.toUpperCase().replace(/[^A-Z]/g,'');
+        e.target.value = val.slice(-1);
+        div.classList.remove('correct','wrong');
+        if(val) moveNext(r,c);
+        checkWinSilently();
+      });
+      input.addEventListener('keydown',(e)=> handleKey(e,r,c));
+    }
+  }
+
+  buildClueLists();
+  document.getElementById('winBanner').classList.remove('show');
+  selectCell(DATA.words[0].row, DATA.words[0].col, DATA.words[0].dir);
+}
+
+function wordsAt(r,c){
+  const key=r+','+c;
+  return cellMap[key] ? cellMap[key].words.map(x=>x.w) : [];
+}
+
+function selectCell(r,c, preferDir){
+  const ws = wordsAt(r,c);
+  if(ws.length===0) return;
+  currentCell = {r,c};
+  let dir = preferDir;
+  if(!dir) dir = ws.find(w=>w.dir===currentDir) ? currentDir : ws[0].dir;
+  else if(!ws.find(w=>w.dir===dir)) dir = ws[0].dir;
+  currentDir = dir;
+  currentWord = ws.find(w=>w.dir===dir);
+  highlight();
+  const inp = inputs[r+','+c];
+  if(inp && document.activeElement!==inp) inp.focus();
+}
+
+function toggleDirection(){
+  if(!currentCell) return;
+  const ws = wordsAt(currentCell.r, currentCell.c);
+  if(ws.length<2) return;
+  const other = ws.find(w=>w.dir!==currentDir);
+  if(other){ currentDir = other.dir; currentWord = other; highlight(); }
+}
+
+function highlight(){
+  Object.values(cellDivs).forEach(d=>d.classList.remove('active-word','active-cell'));
+  document.querySelectorAll('.clue-item').forEach(el=>el.classList.remove('selected'));
+  if(!currentWord) return;
+  for(let i=0;i<currentWord.answer.length;i++){
+    const r = currentWord.row + (currentWord.dir==='V'? i:0);
+    const c = currentWord.col + (currentWord.dir==='H'? i:0);
+    const d = cellDivs[r+','+c];
+    if(d) d.classList.add('active-word');
+  }
+  if(currentCell){
+    const d = cellDivs[currentCell.r+','+currentCell.c];
+    if(d) d.classList.add('active-cell');
+  }
+  const clueEl = document.getElementById('clue-'+currentWord.dir+'-'+currentWord.num);
+  if(clueEl){ clueEl.classList.add('selected'); clueEl.scrollIntoView({block:'nearest', behavior:'smooth'}); }
+}
+
+function moveNext(r,c){
+  if(!currentWord) return;
+  const idx = currentWord.dir==='H' ? (c-currentWord.col) : (r-currentWord.row);
+  const nr = currentWord.row + (currentWord.dir==='V'? idx+1:0);
+  const nc = currentWord.col + (currentWord.dir==='H'? idx+1:0);
+  const key = nr+','+nc;
+  if(inputs[key]){ currentCell={r:nr,c:nc}; highlight(); inputs[key].focus(); }
+}
+
+function movePrev(r,c){
+  if(!currentWord) return;
+  const idx = currentWord.dir==='H' ? (c-currentWord.col) : (r-currentWord.row);
+  const nr = currentWord.row + (currentWord.dir==='V'? idx-1:0);
+  const nc = currentWord.col + (currentWord.dir==='H'? idx-1:0);
+  const key = nr+','+nc;
+  if(inputs[key]){ currentCell={r:nr,c:nc}; highlight(); inputs[key].focus(); }
+}
+
+function handleKey(e,r,c){
+  if(e.key==='Backspace'){
+    const inp = inputs[r+','+c];
+    if(!inp.value){ e.preventDefault(); movePrev(r,c); }
+  } else if(e.key==='ArrowRight'){
+    e.preventDefault(); stepArrow(r,c,0,1);
+  } else if(e.key==='ArrowLeft'){
+    e.preventDefault(); stepArrow(r,c,0,-1);
+  } else if(e.key==='ArrowDown'){
+    e.preventDefault(); stepArrow(r,c,1,0);
+  } else if(e.key==='ArrowUp'){
+    e.preventDefault(); stepArrow(r,c,-1,0);
+  }
+}
+
+function stepArrow(r,c,dr,dc){
+  const nr=r+dr, nc=c+dc;
+  const key=nr+','+nc;
+  if(inputs[key]){
+    const dir = dr!==0 ? 'V':'H';
+    selectCell(nr,nc,dir);
+  }
+}
+
+function buildClueLists(){
+  const across = DATA.words.filter(w=>w.dir==='H').sort((a,b)=>a.num-b.num);
+  const down = DATA.words.filter(w=>w.dir==='V').sort((a,b)=>a.num-b.num);
+  const aEl = document.getElementById('acrossList');
+  const dEl = document.getElementById('downList');
+  aEl.innerHTML=''; dEl.innerHTML='';
+  across.forEach(w=>{
+    const div = document.createElement('div');
+    div.className='clue-item';
+    div.id='clue-H-'+w.num;
+    div.innerHTML = `<span class="clue-num">${w.num}.</span><span>${w.clue}</span>`;
+    div.addEventListener('click', ()=> selectCell(w.row, w.col, 'H'));
+    aEl.appendChild(div);
+  });
+  down.forEach(w=>{
+    const div = document.createElement('div');
+    div.className='clue-item';
+    div.id='clue-V-'+w.num;
+    div.innerHTML = `<span class="clue-num">${w.num}.</span><span>${w.clue}</span>`;
+    div.addEventListener('click', ()=> selectCell(w.row, w.col, 'V'));
+    dEl.appendChild(div);
+  });
+}
+
+function checkAll(){
+  let allCorrect = true;
+  Object.keys(cellMap).forEach(key=>{
+    const inp = inputs[key];
+    const div = cellDivs[key];
+    div.classList.remove('correct','wrong');
+    const val = inp.value.toUpperCase();
+    if(!val){ allCorrect=false; return; }
+    if(val===cellMap[key].letter){ div.classList.add('correct'); }
+    else { div.classList.add('wrong'); allCorrect=false; }
+  });
+  updateClueDone();
+  if(allCorrect) showWin();
+}
+
+function updateClueDone(){
+  DATA.words.forEach(w=>{
+    let done=true;
+    for(let i=0;i<w.answer.length;i++){
+      const r = w.row + (w.dir==='V'? i:0);
+      const c = w.col + (w.dir==='H'? i:0);
+      const inp = inputs[r+','+c];
+      if(!inp || inp.value.toUpperCase()!==w.answer[i]){ done=false; break; }
+    }
+    const el = document.getElementById('clue-'+w.dir+'-'+w.num);
+    if(el) el.classList.toggle('done', done);
+  });
+}
+
+function checkWinSilently(){
+  let complete = true;
+  Object.keys(cellMap).forEach(key=>{
+    const inp = inputs[key];
+    if(!inp.value || inp.value.toUpperCase()!==cellMap[key].letter){ complete=false; }
+  });
+  updateClueDone();
+  if(complete) showWin();
+}
+
+function showWin(){ document.getElementById('winBanner').classList.add('show'); }
+
+document.getElementById('checkBtn').addEventListener('click', checkAll);
+
+document.getElementById('revealBtn').addEventListener('click', ()=>{
+  if(!currentWord){
+    const emptyKeys = Object.keys(cellMap).filter(k=>!inputs[k].value);
+    if(emptyKeys.length===0) return;
+    const key = emptyKeys[Math.floor(Math.random()*emptyKeys.length)];
+    inputs[key].value = cellMap[key].letter;
+    cellDivs[key].classList.remove('wrong'); cellDivs[key].classList.add('correct');
+    checkWinSilently();
+    return;
+  }
+  for(let i=0;i<currentWord.answer.length;i++){
+    const r = currentWord.row + (currentWord.dir==='V'? i:0);
+    const c = currentWord.col + (currentWord.dir==='H'? i:0);
+    const key=r+','+c;
+    if(!inputs[key].value){
+      inputs[key].value = cellMap[key].letter;
+      cellDivs[key].classList.remove('wrong'); cellDivs[key].classList.add('correct');
+      checkWinSilently();
+      break;
+    }
+  }
+});
+
+document.getElementById('revealWordBtn').addEventListener('click', ()=>{
+  if(!currentWord) return;
+  for(let i=0;i<currentWord.answer.length;i++){
+    const r = currentWord.row + (currentWord.dir==='V'? i:0);
+    const c = currentWord.col + (currentWord.dir==='H'? i:0);
+    const key=r+','+c;
+    inputs[key].value = cellMap[key].letter;
+    cellDivs[key].classList.remove('wrong');
+    cellDivs[key].classList.add('correct');
+  }
+  checkWinSilently();
+});
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  Object.keys(inputs).forEach(key=>{
+    inputs[key].value='';
+    cellDivs[key].classList.remove('correct','wrong');
+  });
+  document.getElementById('winBanner').classList.remove('show');
+  updateClueDone();
+});
+
+document.getElementById('newBtn').addEventListener('click', ()=>{
+  renderPuzzle();
+});
+
+document.getElementById('versionTag').textContent = 'v' + VERSION;
+
+(async function start(){
+  await loadPoolFromBackend();
+  renderPuzzle();
+})();
+</script>
+</body>
+</html>
