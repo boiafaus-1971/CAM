@@ -25,9 +25,29 @@ PIEMONT_TOKENS = {
     'al', 'ai', 'ej', 'edla', 'edl'
 }
 
-def normalize(w: str) -> str:
-    table = str.maketrans("àáèéëìòóùÀÁÈÉËÌÒÓÙ", "aaeeeioouAAEEEIOOU")
-    return w.translate(table).upper()
+COMBINING_CIRC = '\u0302'
+
+
+def tokenize(word: str) -> list[str]:
+    """Divide una parola montatese nelle sue unità ortografiche (grafemi),
+    mantenendo intatti gli accenti e trattando i digrammi/trigrammi
+    dell'ortografia locale (s-c, n-, eu, e qualunque lettera + accento
+    circonflesso combinante, es. r̂) come un'unica 'lettera'."""
+    tokens = []
+    i = 0
+    n = len(word)
+    lower = word.lower()
+    while i < n:
+        if lower[i:i+3] == 's-c':
+            tokens.append(word[i:i+3]); i += 3; continue
+        if i + 1 < n and word[i+1] == COMBINING_CIRC and word[i].isalpha():
+            tokens.append(word[i:i+2]); i += 2; continue
+        if lower[i:i+2] == 'n-':
+            tokens.append(word[i:i+2]); i += 2; continue
+        if lower[i:i+2] == 'eu':
+            tokens.append(word[i:i+2]); i += 2; continue
+        tokens.append(word[i]); i += 1
+    return tokens
 
 
 def decode_csv_bytes(csv_bytes: bytes) -> str:
@@ -68,18 +88,21 @@ def clean_and_build_pool(csv_bytes: bytes) -> list[dict]:
         return True
 
     mask_mon = df["MON"].apply(
-        lambda w: bool(re.fullmatch(r"[A-Za-zÀÁÈÉËÌÒÓÙàáèéëìòóù]{3,9}", w))
+        lambda w: bool(re.fullmatch(
+            r"[A-Za-zÀÁÈÉËÌÒÓÙàáèéëìòóù" + COMBINING_CIRC + r"\-]{3,14}", w
+        ))
     )
     clean = df[mask_mon].copy()
     clean = clean[clean["ITA"].apply(ok_clue)]
-    clean["NORM"] = clean["MON"].apply(normalize)
-    clean = clean.drop_duplicates(subset="NORM")
+    clean["TOKENS"] = clean["MON"].apply(tokenize)
+    clean["NLETTERS"] = clean["TOKENS"].apply(len)
+    clean["DEDUP_KEY"] = clean["MON"].str.lower()
+    clean = clean.drop_duplicates(subset="DEDUP_KEY")
     clean = clean[clean["ITA"].str.lower() != clean["MON"].str.lower()]
-    clean = clean[(clean["NORM"].str.len() >= 3) & (clean["NORM"].str.len() <= 8)]
-    clean = clean[clean["NORM"].str.match(r"^[A-Z]+$")]
+    clean = clean[(clean["NLETTERS"] >= 3) & (clean["NLETTERS"] <= 8)]
 
-    pool = clean[["MON", "ITA", "NORM"]].rename(
-        columns={"MON": "display", "ITA": "clue", "NORM": "answer"}
+    pool = clean[["MON", "ITA", "TOKENS"]].rename(
+        columns={"MON": "display", "ITA": "clue", "TOKENS": "tokens"}
     )
     pool = pool.sample(frac=1, random_state=1).reset_index(drop=True).head(800)
     return pool.to_dict(orient="records")
