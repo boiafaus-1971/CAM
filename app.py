@@ -16,6 +16,8 @@ CORS(app)  # non indispensabile ora che è tutto sullo stesso dominio, ma non d�
 UPLOAD_PASSWORD = os.environ.get("UPLOAD_PASSWORD", "cambia-questa-password")
 
 POOL_FILE = "pool.json"
+# Dizionario incluso nel repository, usato quando non c'è un pool caricato da /admin
+DEFAULT_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dizionario.csv")
 
 # ---------- Stessa logica di pulizia usata finora ----------
 
@@ -108,13 +110,36 @@ def clean_and_build_pool(csv_bytes: bytes) -> list[dict]:
     return pool.to_dict(orient="records")
 
 
+def load_default_pool():
+    """Costruisce il pool dal CSV incluso nel repository (dizionario.csv).
+    Serve perché sul piano Free di Render il disco si azzera ad ogni riavvio
+    o deploy: il dizionario nel repository è sempre disponibile."""
+    if not os.path.exists(DEFAULT_CSV):
+        return None
+    with open(DEFAULT_CSV, "rb") as f:
+        pool = clean_and_build_pool(f.read())
+    try:
+        with open(POOL_FILE, "w", encoding="utf-8") as f:
+            json.dump(pool, f, ensure_ascii=False)
+    except OSError:
+        pass  # se non si può scrivere, il pool viene comunque restituito
+    return pool
+
+
 @app.route("/pool", methods=["GET"])
 def get_pool():
-    if not os.path.exists(POOL_FILE):
+    # 1) dizionario caricato da /admin (finché il servizio non si riavvia)
+    if os.path.exists(POOL_FILE):
+        with open(POOL_FILE, "r", encoding="utf-8") as f:
+            return jsonify(json.load(f))
+    # 2) altrimenti il dizionario nel repository (dizionario.csv)
+    try:
+        pool = load_default_pool()
+    except Exception as e:
+        return jsonify({"error": f"Errore nel dizionario del repository: {e}"}), 500
+    if pool is None:
         return jsonify({"error": "Nessun dizionario ancora caricato"}), 404
-    with open(POOL_FILE, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    return jsonify(data)
+    return jsonify(pool)
 
 
 @app.route("/upload", methods=["POST"])

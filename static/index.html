@@ -43,6 +43,18 @@ header{
   border-bottom:1px solid rgba(236,227,207,0.18);
 }
 
+.version-badge{
+  display:inline-block;
+  margin-left:10px;
+  padding:2px 8px;
+  border:1px solid var(--mustard);
+  border-radius:3px;
+  font-size:11px;
+  letter-spacing:0.08em;
+  color:var(--paper);
+  background:rgba(201,138,62,0.18);
+  vertical-align:middle;
+}
 .eyebrow{
   font-family:'Space Mono',monospace;
   font-size:11px;
@@ -250,7 +262,7 @@ footer{
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">Vocabolar Montatese</div>
+    <div class="eyebrow">Vocabolar Montatese <span class="version-badge" id="versionBadge"></span></div>
     <h1>Ël Cruciverba <em>Montatese</em></h1>
     <p class="sub">Cruciverba generato dal dizionario del dialetto montatese: le definizioni sono in italiano, le risposte in dialetto. Clicca una casella o una definizione per iniziare.</p>
   </header>
@@ -284,7 +296,7 @@ footer{
     <p>Cruciverba completato correttamente.</p>
   </div>
 
-  <footer>parole tratte da Dizionario_Aggiornato_AI_V8 &middot; <span id="versionTag"></span></footer>
+  <footer>parole tratte da Dizionario_Aggiornato_AI_V9 &middot; <span id="versionTag"></span></footer>
 </div>
 
 <script>
@@ -296,7 +308,8 @@ const CHANGELOG = [
   { v: "1.4", note: "Collegato a un backend: le parole vengono caricate da lì, con dizionario di riserva incorporato" },
   { v: "1.5", note: "Frontend e backend uniti in un unico progetto" },
   { v: "1.6", note: "Mantenuta l'ortografia montatese originale (accenti e digrammi s-c, n-, eu, r̂) nella costruzione del cruciverba" },
-  { v: "1.7", note: "Le lettere in griglia sono sempre in maiuscolo, inclusi accenti e digrammi; gestito anche l'accento circonflesso su altre lettere oltre alla r" }
+  { v: "1.7", note: "Le lettere in griglia sono sempre in maiuscolo, inclusi accenti e digrammi; gestito anche l'accento circonflesso su altre lettere oltre alla r" },
+  { v: "1.8", note: "Versione ben visibile in alto all'apertura; dizionario V9 letto dal repository all'avvio" }
 ];
 const VERSION = CHANGELOG[CHANGELOG.length - 1].v;
 
@@ -837,6 +850,7 @@ document.getElementById('newBtn').addEventListener('click', ()=>{
 });
 
 document.getElementById('versionTag').textContent = 'v' + VERSION;
+document.getElementById('versionBadge').textContent = 'v' + VERSION;
 
 (async function start(){
   await loadPool();
