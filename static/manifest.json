@@ -1,0 +1,14 @@
+{
+  "name": "Ël Cruciverba Montatese",
+  "short_name": "Cruciverba",
+  "description": "Cruciverba in montatese: risposte in dialetto, definizioni in italiano",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#221a13",
+  "theme_color": "#221a13",
+  "icons": [
+    { "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
