@@ -83,6 +83,10 @@ def clean_and_build_pool(csv_bytes: bytes) -> list[dict]:
     # toglie spazi e punteggiatura finale (es. "Ammazzare uno." / "Modo di dire!")
     df["MON"] = df["MON"].astype(str).str.strip().str.rstrip(".,;:!? ")
     df["ITA"] = df["ITA"].astype(str).str.strip().str.rstrip(".,;:!? ")
+    # definizione = solo il primo significato ("Scaltro, circospetto" -> "Scaltro"),
+    # tranne le forme verbali, che hanno una definizione costruita dal programma
+    first_meaning = df["ITA"].str.split(r"[;,(]", n=1, regex=True).str[0].str.strip().str.rstrip(".:- ")
+    df["ITA"] = first_meaning.where(df["FONTE"] != "verbi", df["ITA"])
 
     # --- Semplicità: una definizione è "facile" se le sue parole italiane sono
     # comuni. Come proxy della frequenza si contano le occorrenze di ogni
