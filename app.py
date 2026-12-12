@@ -2,6 +2,9 @@ import os
 import re
 import json
 import secrets
+import unicodedata
+from difflib import SequenceMatcher
+from collections import Counter
 from io import StringIO
 
 import pandas as pd
@@ -26,6 +29,11 @@ PIEMONT_TOKENS = {
     'sla', 'sl', 'ste', 'sto', 'coma', 'pi', 'pa', 'esta', 'sti', 'so', 'es',
     'al', 'ai', 'ej', 'edla', 'edl'
 }
+
+# Soglia di "facilità": le parole italiane della definizione devono comparire
+# almeno così tante volte nel dizionario (più alta = cruciverba più semplici).
+MIN_CLUE_FREQ = 25
+MAX_POOL = 100000  # praticamente nessun limite: si usano tutte le voci valide
 
 COMBINING_CIRC = '\u0302'
 
@@ -65,21 +73,61 @@ def decode_csv_bytes(csv_bytes: bytes) -> str:
 
 
 def clean_and_build_pool(csv_bytes: bytes) -> list[dict]:
-    df = pd.read_csv(StringIO(decode_csv_bytes(csv_bytes)))
-    df = df[["MON", "ITA"]].dropna()
-    df["MON"] = df["MON"].astype(str).str.strip()
-    df["ITA"] = df["ITA"].astype(str).str.strip()
+    raw_df = pd.read_csv(StringIO(decode_csv_bytes(csv_bytes)))
+    for extra in ("FONTE", "Categoria"):
+        if extra not in raw_df.columns:
+            raw_df[extra] = ""
+    raw_df["FONTE"] = raw_df["FONTE"].fillna("").astype(str)
+    raw_df["Categoria"] = raw_df["Categoria"].fillna("").astype(str)
+    df = raw_df[["MON", "ITA", "FONTE", "Categoria"]].dropna(subset=["MON", "ITA"]).copy()
+    # toglie spazi e punteggiatura finale (es. "Ammazzare uno." / "Modo di dire!")
+    df["MON"] = df["MON"].astype(str).str.strip().str.rstrip(".,;:!? ")
+    df["ITA"] = df["ITA"].astype(str).str.strip().str.rstrip(".,;:!? ")
+
+    # --- Semplicità: una definizione è "facile" se le sue parole italiane sono
+    # comuni. Come proxy della frequenza si contano le occorrenze di ogni
+    # parola in tutto il testo del dizionario (colonne ITA e DIZ).
+    # (le forme verbali generate non entrano nel conteggio: sono definizioni artificiali)
+    not_verbs = raw_df[raw_df["FONTE"] != "verbi"]
+    corpus = " ".join(not_verbs["ITA"].dropna().astype(str))
+    if "DIZ" in raw_df.columns:
+        corpus += " " + " ".join(not_verbs["DIZ"].dropna().astype(str))
+    freq = Counter(re.findall(r"[a-zàèéìòù]+", corpus.lower()))
+
+    def base(t: str) -> str:
+        # toglie accenti, apostrofi, trattini e segni diacritici per confrontare
+        t = unicodedata.normalize("NFD", t.lower())
+        return re.sub(r"[^a-z]", "", t)
+
+    def clue_is_common(c: str, mon: str = "") -> bool:
+        ws = re.findall(r"[a-zàèéìòù]+", c.lower())
+        if re.search(r"[ '\u2019\u2018]", mon):
+            # espressioni idiomatiche e frasi: la definizione può essere più lunga
+            return 1 <= len(ws) <= 4
+        if not ws or len(ws) > 2:
+            return False
+        if max(len(w) for w in ws) < 4:
+            return False  # niente "Dal", "Tra": definizioni troppo vaghe
+        if min(freq[w] for w in ws) >= MIN_CLUE_FREQ:
+            return True
+        # parola molto simile all'italiano (Stùa/Stufa): facile da intuire
+        return len(ws) == 1 and SequenceMatcher(None, base(mon), base(c)).ratio() >= 0.6
 
     mon_set = set(df["MON"].str.lower())
     bad_patterns = re.compile(r"(?i)(rimando|non trovato|^v\.\s|todo|mdd)")
     allowed_clue = re.compile(r"^[A-Za-zàèéìòù' \-]+$")
 
-    def ok_clue(c: str) -> bool:
+    def ok_clue(c: str, mon: str = "", fonte: str = "") -> bool:
+        if fonte == "verbi":
+            # forme coniugate: definizione costruita dal programma ("Cantare: presente, io")
+            return 3 <= len(c) <= 45
         if bad_patterns.search(c):
             return False
         if not allowed_clue.match(c):
             return False
         if len(c) < 3 or len(c) > 30:
+            return False
+        if not clue_is_common(c, mon):
             return False
         words = [w.lower().strip(".,;:!?") for w in c.split()]
         for w in words:
@@ -95,18 +143,21 @@ def clean_and_build_pool(csv_bytes: bytes) -> list[dict]:
         ))
     )
     clean = df[mask_mon].copy()
-    clean = clean[clean["ITA"].apply(ok_clue)]
-    clean["TOKENS"] = clean["MON"].apply(tokenize)
+    clean = clean[[ok_clue(c, w, f) for c, w, f in zip(clean["ITA"], clean["MON"], clean["FONTE"])]]
+    # nelle espressioni spazi e apostrofi non occupano caselle
+    clean["TOKENS"] = clean["MON"].apply(lambda w: tokenize(re.sub(r"[ '\u2019\u2018]", "", w)))
     clean["NLETTERS"] = clean["TOKENS"].apply(len)
     clean["DEDUP_KEY"] = clean["MON"].str.lower()
     clean = clean.drop_duplicates(subset="DEDUP_KEY")
     clean = clean[clean["ITA"].str.lower() != clean["MON"].str.lower()]
     clean = clean[(clean["NLETTERS"] >= 3) & (clean["NLETTERS"] <= 8)]
 
-    pool = clean[["MON", "ITA", "TOKENS"]].rename(
-        columns={"MON": "display", "ITA": "clue", "TOKENS": "tokens"}
+    clean["SRC"] = clean["FONTE"].apply(lambda f: "verbi" if f == "verbi" else "dizionario")
+    clean["CAT"] = clean["Categoria"]
+    pool = clean[["MON", "ITA", "TOKENS", "SRC", "CAT"]].rename(
+        columns={"MON": "display", "ITA": "clue", "TOKENS": "tokens", "SRC": "src", "CAT": "cat"}
     )
-    pool = pool.sample(frac=1, random_state=1).reset_index(drop=True).head(800)
+    pool = pool.sample(frac=1, random_state=1).reset_index(drop=True).head(MAX_POOL)
     return pool.to_dict(orient="records")
 
 
